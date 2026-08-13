@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laxmi Farsan - Advanced Inventory & Menu Sync</title>
+    <style>
+        :root {
+            --primary-color: #8b1c1c; 
+            --secondary-color: #b8860b; 
+            --bg-color: #f4f6f9;
+            --text-color: #333;
+            --table-header: #343a40;
+            --card-bg: #ffffff;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .dashboard-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: var(--primary-color);
+            margin: 0;
+            font-size: 2em;
+        }
+
+        .status-badge {
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        /* Form Styles */
+        .add-product-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: flex-end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .form-group label {
+            font-size: 0.9em;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .form-group input, .form-group select {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1em;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            transition: background 0.2s;
+        }
+
+        .btn-add { background-color: #007bff; }
+        .btn-add:hover { background-color: #0056b3; }
+        
+        .btn-sync { background-color: #28a745; font-size: 1.1em; width: 100%; padding: 15px;}
+        .btn-sync:hover { background-color: #218838; }
+
+        .btn-remove { background-color: #dc3545; padding: 6px 10px; font-size: 0.9em;}
+        .btn-remove:hover { background-color: #c82333; }
+        
+        .btn-update { background-color: #17a2b8; padding: 6px 10px; font-size: 0.9em;}
+        .btn-update:hover { background-color: #138496; }
+
+        /* Table Styles */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: var(--table-header);
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover { background-color: #f8f9fa; }
+
+        .category-tag {
+            background-color: #e9ecef;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            color: #495057;
+            font-weight: bold;
+        }
+
+        .purpose-tag {
+            font-style: italic;
+            color: #555;
+            font-size: 0.9em;
+        }
+
+        .sunday-special {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+        }
+
+        .stock-input {
+            width: 70px;
+            padding: 6px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        .alert {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            display: none;
+            font-weight: bold;
+        }
+        
+        .alert-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;}
+        .alert-warning { background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba;}
+
+        .action-cell {
+            display: flex;
+            gap: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    
+    <!-- Top Header Card -->
+    <div class="card">
+        <div class="header">
+            <div>
+                <h1>Laxmi Farsan - Inventory Control</h1>
+                <p style="margin: 5px 0 0 0; color: #666;">Update stock, manage products, and sync to the live website.</p>
+            </div>
+            <div id="day-badge" class="status-badge">Checking Day...</div>
+        </div>
+
+        <div id="system-alert" class="alert"></div>
+
+        <!-- Add Product Form -->
+        <h3>Add New Product</h3>
+        <form class="add-product-form" id="add-form" onsubmit="addProduct(event)">
+            <div class="form-group">
+                <label for="new-name">Product Name</label>
+                <input type="text" id="new-name" required placeholder="e.g. Nylon Khaman">
+            </div>
+            <div class="form-group">
+                <label for="new-category">Category</label>
+                <select id="new-category">
+                    <option value="Snacks">Snacks</option>
+                    <option value="Farsan">Farsan</option>
+                    <option value="Upvas">Upvas</option>
+                    <option value="Bakery">Bakery</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="new-stock">Quantity (Kg/Units)</label>
+                <input type="number" id="new-stock" required min="1" placeholder="e.g. 10">
+            </div>
+            <div class="form-group">
+                <label for="new-type">Availability</label>
+                <select id="new-type">
+                    <option value="daily">Daily Item</option>
+                    <option value="sunday">Sunday Special</option>
+                </select>
+            </div>
+            <div class="form-group" style="flex: 2;">
+                <label for="new-purpose">Purpose / Reason</label>
+                <input type="text" id="new-purpose" required placeholder="e.g. Popular evening snack">
+            </div>
+            <button type="submit" class="btn btn-add">＋ Add Product</button>
+        </form>
+    </div>
+
+    <!-- Inventory Table Card -->
+    <div class="card">
+        <h3>Current Inventory</h3>
+        <table id="inventory-table">
+            <thead>
+                <tr>
+                    <th>Item Name</th>
+                    <th>Category</th>
+                    <th>Current Stock</th>
+                    <th>Purpose of Availability</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="inventory-body">
+                <!-- Javascript will populate this -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Sync to Live Website Card -->
+    <div class="card" style="background-color: #f8f9fa; text-align: center;">
+        <h3 style="margin-top: 0;">Push Updates to Customer Menu</h3>
+        <p>Clicking this button will automatically hide any items with 0 stock and update your live website menu for your customers.</p>
+        <button class="btn btn-sync" onclick="syncToLiveWebsite()">🔄 Sync to Live Customer Website</button>
+        
+        <!-- This text area simulates the JSON payload that your front-end would receive -->
+        <textarea id="sync-output" style="width: 100%; height: 100px; margin-top: 15px; display: none; font-family: monospace;" readonly></textarea>
+    </div>
+
+</div>
+
+<script>
+    // Initial Database (Simulating a database)
+    let inventoryData = [
+        { id: 1, name: "Fafda", category: "Snacks", type: "daily", stock: 15, purpose: "Daily Gujarati breakfast staple." },
+        { id: 2, name: "Desi Ghee Jalebi", category: "Snacks", type: "sunday", stock: 25, purpose: "Premium Sunday Special gathering demand." },
+        { id: 3, name: "Sabudana Chivda", category: "Upvas", type: "daily", stock: 5, purpose: "Fasting requirement." },
+        { id: 4, name: "Khari", category: "Bakery", type: "daily", stock: 40, purpose: "Daily bakery essential." }
+    ];
+
+    let productIdCounter = 5; // To assign unique IDs to new products
+    const today = new Date().getDay(); // 0 is Sunday
+    const isSunday = (today === 0);
+
+    // Initialize Dashboard
+    document.addEventListener("DOMContentLoaded", function() {
+        const badge = document.getElementById('day-badge');
+        badge.textContent = isSunday ? 'Status: SUNDAY MENU ACTIVE' : 'Status: REGULAR WEEKDAY MENU';
+        if(isSunday) badge.style.backgroundColor = '#28a745'; 
+        
+        renderTable();
+    });
+
+    // Render the table based on the array
+    function renderTable() {
+        const tbody = document.getElementById('inventory-body');
+        tbody.innerHTML = ''; // Clear current table
+
+        inventoryData.forEach((item, index) => {
+            // Only show Sunday specials on Sundays in the ACTIVE view (optional, but good for focus)
+            if (item.type === 'sunday' && !isSunday) {
+                // If you want admins to see Sunday items all week, remove this if-statement.
+                // For this example, we keep them visible to admins so they can update stock before Sunday.
+            }
+
+            const tr = document.createElement('tr');
+            if (item.type === 'sunday') tr.classList.add('sunday-special');
+
+            tr.innerHTML = `
+                <td><strong>${item.name}</strong> ${item.type === 'sunday' ? '⭐' : ''}</td>
+                <td><span class="category-tag">${item.category}</span></td>
+                <td>
+                    <input type="number" id="stock-${item.id}" class="stock-input" value="${item.stock}" min="0">
+                </td>
+                <td class="purpose-tag">${item.purpose}</td>
+                <td class="action-cell">
+                    <button class="btn btn-update" onclick="updateStock(${item.id})">Save</button>
+                    <button class="btn btn-remove" onclick="removeProduct(${item.id})">Delete</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // Add a new product
+    function addProduct(event) {
+        event.preventDefault(); // Prevent form from refreshing the page
+
+        const newProduct = {
+            id: productIdCounter++,
+            name: document.getElementById('new-name').value,
+            category: document.getElementById('new-category').value,
+            stock: parseInt(document.getElementById('new-stock').value),
+            type: document.getElementById('new-type').value,
+            purpose: document.getElementById('new-purpose').value
+        };
+
+        inventoryData.push(newProduct);
+        document.getElementById('add-form').reset(); // Clear form
+        renderTable();
+        showAlert('Product added successfully!', 'success');
+    }
+
+    // Update Stock Logic
+    function updateStock(id) {
+        const newStockValue = parseInt(document.getElementById(`stock-${id}`).value);
+        const itemIndex = inventoryData.findIndex(item => item.id === id);
+
+        if (newStockValue === 0) {
+            // AUTOMATIC REMOVAL IF QUANTITY IS 0
+            const itemName = inventoryData[itemIndex].name;
+            inventoryData.splice(itemIndex, 1);
+            showAlert(`${itemName} stock reached 0. Product automatically removed from menu.`, 'warning');
+        } else {
+            inventoryData[itemIndex].stock = newStockValue;
+            showAlert(`${inventoryData[itemIndex].name} stock updated to ${newStockValue}.`, 'success');
+        }
+        
+        renderTable();
+    }
+
+    // Manual Remove Logic
+    function removeProduct(id) {
+        const itemIndex = inventoryData.findIndex(item => item.id === id);
+        const itemName = inventoryData[itemIndex].name;
+        
+        inventoryData.splice(itemIndex, 1);
+        renderTable();
+        showAlert(`${itemName} manually deleted from inventory.`, 'warning');
+    }
+
+    // Alert System
+    function showAlert(message, type) {
+        const alertBox = document.getElementById('system-alert');
+        alertBox.textContent = message;
+        alertBox.className = `alert alert-${type}`;
+        alertBox.style.display = 'block';
+        
+        setTimeout(() => {
+            alertBox.style.display = 'none';
+        }, 4000);
+    }
+
+    // Sync to Customer Website
+    function syncToLiveWebsite() {
+        // In a real setup, this would be a fetch() POST request to your backend or a static JSON file generator
+        // It filters out anything that might accidentally have 0 stock
+        const liveMenuData = inventoryData.filter(item => item.stock > 0);
+        
+        const outputBox = document.getElementById('sync-output');
+        outputBox.style.display = 'block';
+        outputBox.value = "// Data successfully synced to live website backend via API.\n" + JSON.stringify(liveMenuData, null, 2);
+        
+        showAlert('Menu synced! Customer website is now up to date with active inventory.', 'success');
+        
+        // This is where you would link to the customer HTML file to fetch this new data.
+    }
+</script>
+
+</body>
+</html>
